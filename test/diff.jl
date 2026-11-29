@@ -54,6 +54,22 @@ end
     empty!(total_derivative_probe_visits)
 end
 
+@testset "Differentiation visits shared DAG nodes once per query" begin
+    @variables dag_x
+    e = dag_x
+    for _ in 1:12
+        p = total_derivative_probe(e)
+        e = sin(p) * cos(p)
+    end
+    empty!(total_derivative_probe_visits)
+    first_result = Symbolics.derivative(e, dag_x)
+    @test length(total_derivative_probe_visits) == 12
+    @test all(==(1), values(total_derivative_probe_visits))
+    @test isequal(Symbolics.derivative(e, dag_x), first_result)
+    @test all(==(2), values(total_derivative_probe_visits))
+    empty!(total_derivative_probe_visits)
+end
+
 # Derivatives
 @variables t σ ρ β
 @variables x y z
